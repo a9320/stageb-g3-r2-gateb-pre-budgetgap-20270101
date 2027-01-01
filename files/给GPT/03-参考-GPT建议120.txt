@@ -1,0 +1,119 @@
+# GPT建议120 · G3 Gate A（V0–V8）补件复核与最终裁定 · 2027-01-01
+
+> 评审对象：a9320/stageb-g3-r2-gateA-20261231
+> 补件目录：06-GateA-supplement-20261231/
+> 评审范围：V1 字节计数口径勘误、预算监控证据路径更正，以及补件后的 Gate A 最终验收。
+> 本回件为只读证据审查；未执行本机操作、未运行测试、未修改仓库或证据。
+
+## 一、最终裁定
+
+**Gate A：PASS。**
+
+V0–V8 最终证据满足 Gate A 验收。两项最小补件均已解决此前遗留问题：
+1. V1 原规格中的跨层字节数相等条件属于计量口径错误，补件给出了与原始代理计数语义一致的正式勘误，且原始数据未改。
+2. 预算监控核验文件路径已准确更正，PID 与进程启动 FILETIME 可与 Gate 0 启动记录交叉对应。
+
+已披露的 WSL 重启、Gate A 开头遗漏启动隔离检查、首轮测试处于隔离缺失环境等事件，作为程序偏离保留记录；不覆盖首轮证据。由于最终已重新执行 §2.2 启动序列并在隔离复验 PASS 的环境下完整重跑 V0–V8，本次不要求第三次整轮重跑。
+
+**Gate B（S00–S13）：NOT AUTHORIZED。** Gate A PASS 不构成 Gate B 授权。必须等待用户另行、明确授权后方可启动。
+
+## 二、补件 1：V1 字节计数口径勘误
+
+核验文件：
+- `06-GateA-supplement-20261231/01-V1-measurement-erratum-20261231.md`
+- `files/给GPT/02-evidence/V1-long-download.txt`
+- `files/给GPT/02-evidence/V1-headers.txt`
+- `files/给GPT/02-evidence/V1-proxy.log`
+- 冻结规格：`G3-专用代理副本-规格与验证计划-v1.1.7-20261231.md`
+
+### 2.1 原规格语义与勘误理由
+
+冻结规格 v1.1.7 对代理 `bytes_client_to_upstream` / `bytes_upstream_to_client` 的定义是从各方向 `recv()` 接收到的字节量，属于接收量语义，并非确认送达量。代理 TCP socket 接收计数与 curl `size_download`（解密后的 HTTP 响应体字节数）不是同一计量层级。
+
+因此，原 V1 行要求 `bytes_upstream_to_client == size` 是跨层比较，不能作为有效的相等条件。补件没有改变代理代码、没有改动原始数据，也没有伪造相等值；它正式纠正该规格表述，并以同口径的 HTTP 响应体完整性和连接结束状态作为判据。
+
+### 2.2 原始证据核验
+
+- curl 返回码：`curl_rc=0`
+- HTTP 响应：200
+- HTTP/2 `content-length`：`2,513,528`
+- curl `size_download`：`2,513,528`，与 Content-Length 相等
+- `time_total`：`97.940271 s`，大于 60 s
+- 新建 CONNECT 数：1
+- 代理日志：`normal_eof`
+- 代理日志 `duration_s`：`98.037 s`，与 curl 总耗时约 97.94 s 相符
+- 代理 `bytes_upstream_to_client`：`2,525,115 B`
+- 差值：`11,587 B`，约为响应体大小的 0.461%
+
+V2b 的同量级差值（11,586 B）作为旁证，与系统性传输封装开销的解释相符。V1 的原始计数没有被改写。
+
+### 2.3 对替代判据的裁定
+
+接受补件规定的 V1 判据：
+1. `curl_rc == 0`；
+2. `size_download == Content-Length`；
+3. `time_total > 60 s`；
+4. `new_connects == 1`；
+5. 代理日志为 `normal_eof`，且 `duration_s` 与 `time_total` 相符；
+6. 代理接收字节计数仅作佐证，不再要求与解密后的 HTTP body 字节相等。
+
+**V1：PASS。** 该勘误属于对原规格计量口径错误的正式纠正，不是放宽测试结果、不代表允许事后任意调整验收门槛。后续引用 V1 验收标准时，应同时引用该勘误。
+
+## 三、补件 2：预算监控证据路径更正
+
+核验文件：
+- `06-GateA-supplement-20261231/02-budget-monitor-path-correction-20261231.md`
+- `files/给GPT/03-attempt1-pre-isolation/00-budget-monitor-verify.txt`
+
+确认：
+- 文件实际路径为 `03-attempt1-pre-isolation/00-budget-monitor-verify.txt`，并非 `02-evidence/`。
+- Gate A 核验记录 PID：`18552`。
+- Gate A `proc_start_utc_filetime`：`134431996576110310`。
+- Gate 0 启动记录中的 PID 与 FILETIME 相同。
+- Gate A 核验记录显示 age `0.77s`，且明确记录只核验既有实例，没有启动第二个监控实例。
+- 进程命令行中的 log/state 路径指向新 EV `g3-r2-20261231/08-budget/`。
+- `02-evidence/MANIFEST.sha256` 未包含该文件是合理的：该文件随 attempt1 目录归档；不要求移动文件或修改已封存 MANIFEST。
+
+**预算监控同一实例核验：PASS。** 这是路径引用错误，现已通过新增说明和修订摘要纠正。
+
+## 四、Gate A 最终证据与偏离处置
+
+### 4.1 最终 V0–V8
+
+依据最终 `02-evidence/`、其 `MANIFEST.sha256`、修订摘要及启动隔离记录，最终轮结果如下：
+
+| 项目 | 裁定 | 核验要点 |
+|---|---|---|
+| 启动隔离检查 | PASS | SHA 匹配；apply rc=0；六项隔离复验通过 |
+| V0 | PASS | 部署 SHA、py_compile、非法参数拒绝均有证据 |
+| V1 | PASS | 依补件同口径判据；完整下载、单 CONNECT、normal_eof |
+| V2a | PASS | 约 5.01s idle_timeout_close |
+| V2b | PASS | 单向活跃超过 idle 阈值仍完整完成，normal_eof |
+| V2c | PASS | RST 触发 relay_error，错误方向与类型有记录 |
+| V3 | PASS | 四项非 allowlist/非法端口探针均拒绝 |
+| V4 | PASS | 启动、允许/拒绝及三类结束日志结构完整，无 payload |
+| V5 | PASS | 监听范围及隔离状态符合要求；无代理直连失败 |
+| V6 | PASS | 语义 diff 六个 hunk，对应预期变更集 |
+| V7 | PASS | WSL 与 Windows 侧 18080/18081/18082 最终均无监听 |
+| V8 | PASS | 按规定时序注入；15s 内记录 normal_eof 的 log_write_failed 回退、stderr 告警，代理仍存活 |
+
+### 4.2 首轮隔离缺失偏离
+
+接受其作为已披露的程序偏离，不将首轮作为最终验收证据：
+- WSL 发行版在 Gate 0 与 Gate A 之间重启。
+- Gate A 开头遗漏 §2.2 发行版启动后检查。
+- 首轮 V0–V6、V8 在隔离缺失环境下运行，首轮 V5 直连返回 HTTP 200，按原规格属于 FAIL。
+- 首轮证据保留在 `03-attempt1-pre-isolation/`，未覆盖。
+- 随后重新核验脚本与代理 SHA、执行隔离脚本并完成六项复验，再在隔离有效环境下完整重跑 V0–V8，最终证据保存在 `02-evidence/`。
+
+裁定理由：首轮环境前置条件不成立，故首轮不能作为有效 Gate A 结果；问题已被 V5 揭示并如实记录。最终轮在前置条件恢复后完整执行，且相关证据保留。因此本次接受最终轮，不要求第三次整轮重跑。不得删除、覆盖或将首轮证据表述为 PASS。
+
+## 五、签署与下一步边界
+
+**最终签署：Gate A — PASS。**
+
+此 PASS 仅覆盖 G3 新 run `g3-r2-20261231` 的 Gate A 代理预检 V0–V8，不代表 Gate B 已获授权，也不代表 S00–S13 已执行或通过。
+
+**Gate B — NOT AUTHORIZED。** 下一步只能由用户单独明确授权 Gate B（S00–S13）后启动。在该授权出现前，不得开始 Gate B，不得把 Gate A PASS 推定为 Gate B 授权。
+
+评审方式：GitHub 仓库文件只读核验；未执行本机命令、未重跑任何测试、未更改代理或仓库文件。
