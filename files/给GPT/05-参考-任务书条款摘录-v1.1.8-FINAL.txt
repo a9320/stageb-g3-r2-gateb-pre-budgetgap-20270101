@@ -1,0 +1,12 @@
+# 任务书 v1.1.8 FINAL 相关条款原文摘录（行号 = 冻结件行号；冻结件 sha256 7f430d3761d7f842ddc2afa779c09ffba83ea8a627c02c49cef48971c9f3227f / 102,788 B）
+
+L108: - 启动（Windows PowerShell，先于任何 G3 WSL 操作）：`python "D:\desk-top\NVIDIA DGX Spark黑客松\ic27-tmp\g1-20261230\scripts\g1e_budget_monitor.py" --root "E:\bench-pilot-20261227" --interval 5 --log "D:\desk-top\NVIDIA DGX Spark黑客松\ic27-tmp\g3-r2-20261231\08-budget\budget_samples.jsonl" --state "D:\desk-top\NVIDIA DGX Spark黑客松\ic27-tmp\g3-r2-20261231\08-budget\budget_state.json"`；记录 PID/启动时间/命令行/退出状态。硬上限 20,000,000,000 B；预警 18,000,000,000 B；主指标 = NTFS 实际分配空间。state 路径在 WSL 以 `/mnt/d/desk-top/NVIDIA DGX Spark黑客松/ic27-tmp/g3-r2-20261231/08-budget/budget_state.json` 读取（S1 核 mtime 新鲜度）。**v1.1.4 时序（GPT111 P0-1，闭合 S-4）**：新 run 预算监控在 **Gate 0 第 1–2 步**启动——先创建并核验新 EV `08-budget/` 目录 → 启动 Windows 预算监控（新 EV 路径）→ 确认首样本 `ts` 新鲜 ≤10s → 才执行任何 Gate 0 WSL 操作（含 keepalive 识别）；**Gate A 只核验同一监控实例仍在运行（不得再启动第二个监控实例）**；**Gate B 继续使用同一监控实例，直至 S12 Engine stop 完成**（§3.8）。
+
+L120: - **三段授权（GPT108/109/110/111/112，§3.8）**：**Gate 0** = 旧现场收尾与新 run 环境归一化（① 新建并核验新 EV 预算目录 ② 启动新 run 预算监控（首样本 ≤10s）③ keepalive 先查明身份不直接杀 ④ 核验 PID 3404 身份（ExecutablePath/Name/ProcessName/cmdline/启动时间与旧 run 记录一致；防 PID 复用）后停止/封存旧 EV ⑤ 旧 Docker Engine 有序停止+恢复 masked+drop-in 安全删除 ⑥ 新环境归一化 ⑦ 证据交 GPT 核验）；**Gate A** = 代理预检（只核验 Gate 0 ② 同一预算监控实例 → 部署代理副本 → 依次 V0–V6 与 **V8 必测**（GPT113：CONNECT 200 且主日志已写 `decision=allowed` 之后才注入（主日志路径换目录 → `.faillog`）；normal_eof 结束条件 + 最大等待 15s，超时/非 normal_eof 如实判 FAIL）→ V7 收尾停 18080/18081/18082；**证据封存 V0–V8 全部输出**；单独授权文本）；GPT 核验（**V0–V8 全 PASS**）通过后 → **Gate B** = 用户明确授权完整 G3（S00–S13；从 S00 起重新执行 S01–S05；按 §4.1 各阶段重新启动代理；沿用 Gate 0 ② 同一预算监控实例至 S12）。Gate 0 / Gate A 不授权 Docker Engine 启动 / S00–S13 操作；Gate B 不覆盖 Gate 0/A 证据（属新 run 证据包）。
+
+L128: S-4 预算覆盖：预算监控覆盖「从首次 WSL 操作前到 S12 Engine stop 完成」——**v1.1.4（GPT111 P0-1）**：覆盖自 **Gate 0 第 1–2 步**（创建并核验新 EV `08-budget/` 目录 → 启动新 run Windows 预算监控 → 首样本 `ts` 新鲜 ≤10s）起，之后才执行任何 Gate 0 WSL 操作；Gate A 只核验同一监控实例仍运行、不得再启动第二个监控实例；Gate B 继续使用同一实例至 S12 Engine stop 完成；S12 完成后停预算监控 → 生成 `budget_summary` → 冻结快照 → S13 按 §3.7 封存监督模式封存（如实记录 S13 在预算监控停止后执行；不宣称预算监控全程覆盖 S13，不改判 PASS）；
+
+L183: 触发：预算监控停止/崩溃/采样 >5s；budget state 不可读或过期；watchdog 身份不符/心跳中断；S1 心跳中断；S2 心跳中断；scope/cgroup 不存在或 launcher 未挂载；RuntimeMaxSec/KillMode 未生效；日志/心跳无法写。
+
+L223: 4. 预算监控自 Gate 0 第 2 步启动起持续运行，覆盖至 S12 Engine stop 完成（S-4）；中途任何暂停造成断采 → 记 `BUDGET_MONITOR_GAP`，按 GPT 裁定不得改判 PASS。
+
